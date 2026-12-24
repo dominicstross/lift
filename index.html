@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronLog — Weight Lifting Log & Analytics</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        /* Custom subtle scrollbars */
+        .table-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+        .table-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.08); border-radius: 9999px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+        .table-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+        /* Sticky column divider shadow */
+        .sticky-col-shadow { box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.14); }
+        .dark .sticky-col-shadow { box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.6); }
+
+        /* Hide number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        /* Cell focus outline */
+        .cell-input:focus {
+            outline: none;
+            box-shadow: inset 0 0 0 2px #3b82f6;
+            border-radius: 6px;
+        }
+
+        /* Modal animation */
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate { animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Top Header & Toolbar -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-[1920px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+            <!-- Top Row: Brand & Global Utilities -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 text-white">
+                        <i data-lucide="dumbbell" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold tracking-tight leading-none">Iron<span class="text-blue-600 dark:text-blue-400">Log</span></h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Weight Lifting Tracker, 1–12RM PRs &amp; Recovery Log</p>
+                    </div>
+                </div>
+
+                <!-- Utility Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Injury & Illness Tracker Button -->
+                    <button id="openInjuryBtn" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition-all active:scale-95">
+                        <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                        <span>Injury &amp; Illness</span>
+                        <span id="activeInjuryBadge" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">0</span>
+                    </button>
+
+                    <button id="themeToggle" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-300">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+
+                    <button id="exportCsvBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-500"></i>
+                        <span class="hidden sm:inline">Export CSV</span>
+                    </button>
+
+                    <button id="resetSampleBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors text-slate-600 dark:text-slate-300">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Sample Data</span>
+                    </button>
+
+                    <button id="clearAllBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Clear</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Second Row: Table Actions & Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="addRowBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-500/30 transition-all active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Add Row
+                    </button>
+
+                    <button id="addSetColBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+                        <i data-lucide="columns-3" class="w-4 h-4"></i>
+                        + Add Set Column
+                    </button>
+
+                    <button id="removeSetColBtn" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors" title="Remove last extra set column (min 5)">
+                        <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                        Remove Set
+                    </button>
+                </div>
+
+                <!-- Search & Focus Filter -->
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div class="relative flex-1 sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="searchInput" type="text" placeholder="Search exercise, date, notes..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <select id="focusFilter" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">All Focuses</option>
+                        <option value="Hypertrophy">Hypertrophy</option>
+                        <option value="Max Strength">Max Strength</option>
+                        <option value="Power">Power</option>
+                        <option value="Endurance">Endurance</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Autocomplete Datalist -->
+    <datalist id="exerciseDatalist"></datalist>
+
+    <!-- Main Spreadsheet Container -->
+    <main class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 py-4 flex flex-col">
+        <div class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col">
+            <div class="table-scroll overflow-x-auto overflow-y-auto max-h-[calc(100vh-235px)] flex-1">
+                <table id="liftTable" class="w-full border-collapse text-left whitespace-nowrap">
+                    <thead id="tableHead" class="sticky top-0 z-20 bg-slate-100 dark:bg-slate-800/95 backdrop-blur text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-16 px-4 text-center flex-col items-center justify-center">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+                    <i data-lucide="clipboard-list" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">No matching workouts found</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Click <span class="font-semibold text-blue-500">+ Add Row</span> to log a new lift or adjust your filters.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Live Summary Footer -->
+    <footer class="sticky bottom-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 py-2.5 px-4 sm:px-6">
+        <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center gap-5 sm:gap-8">
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Visible Rows:</span>
+                    <span id="summaryRows" class="font-mono font-bold text-slate-900 dark:text-white">0</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Total Reps:</span>
+                    <span id="summaryReps" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">0</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Total Load Volume:</span>
+                    <span id="summaryVolume" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">0 lbs</span>
+                </div>
+            </div>
+            <div class="text-[11px] text-slate-400 dark:text-slate-500 hidden lg:flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                Auto-saved locally &bull; Click any <span class="font-semibold text-blue-400">Date icon</span> for Daily Workout &bull; Click <span class="font-semibold text-blue-400">Chart icon</span> for Exercise 1–12RM History
+            </div>
+        </div>
+    </footer>
+
+    <!-- =================================================================
+         MODAL 1: EXERCISE HISTORY & 1-12RM PERSONAL RECORDS
+    ================================================================== -->
+    <div id="historyModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate w-full max-w-6xl max-h-[93vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                        <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                        Exercise History &amp; Personal Records
+                    </div>
+                    <h2 id="modalExerciseTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">—</h2>
+                </div>
+                <button id="closeHistoryModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Sessions</div>
+                        <div id="kpiSessions" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-1">0</div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">All-Time Max Load</div>
+                        <div id="kpiMaxLoad" class="text-2xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-1">0 lbs</div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Best Est. 1RM (Epley)</div>
+                        <div id="kpiEst1RM" class="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-1">0 lbs</div>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Highest Session Volume</div>
+                        <div id="kpiMaxVolume" class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-1">0 lbs</div>
+                    </div>
+                </div>
+
+                <!-- 1-12 RM Personal Records Grid -->
+                <div class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">1–12 RM Personal Records</h3>
+                        </div>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Heaviest recorded set at exact rep count &bull; Click date for workout</span>
+                    </div>
+                    <div id="rmGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- Progress Chart -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Progress Over Time</h3>
+                        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+                            <button id="chartMetric1RM" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Est. 1RM</button>
+                            <button id="chartMetricVolume" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Load Volume</button>
+                        </div>
+                    </div>
+                    <div class="relative h-56 sm:h-64 w-full">
+                        <canvas id="exerciseChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Sortable Session History Table -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Session Log</h3>
+                        <button id="toggleSortBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            Sort: <span id="sortOrderLabel">Newest First</span>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+                            <thead class="bg-slate-100 dark:bg-slate-800/80 text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">Date</th>
+                                    <th class="px-3.5 py-2.5">Focus</th>
+                                    <th class="px-3.5 py-2.5">Sets (Load × Reps)</th>
+                                    <th class="px-3.5 py-2.5 text-right">Total Reps</th>
+                                    <th class="px-3.5 py-2.5 text-right">Volume</th>
+                                    <th class="px-3.5 py-2.5 text-center">RPE</th>
+                                    <th class="px-3.5 py-2.5">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 2: DAILY WORKOUT SUMMARY (CLICKABLE DATE)
+    ================================================================== -->
+    <div id="dailyModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                        <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                        Daily Workout Summary
+                    </div>
+                    <h2 id="dailyModalTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">—</h2>
+                    <!-- Active Injury / Illness Indicator Banner -->
+                    <div id="dailyInjuryAlert" class="hidden mt-2 flex flex-wrap gap-1.5"></div>
+                </div>
+                <button id="closeDailyModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+                <!-- Daily KPI Summary -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Exercises</div>
+                        <div id="dailyKpiExercises" class="text-xl font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Sets Completed</div>
+                        <div id="dailyKpiSets" class="text-xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Reps</div>
+                        <div id="dailyKpiReps" class="text-xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Volume</div>
+                        <div id="dailyKpiVolume" class="text-xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">0 lbs</div>
+                    </div>
+                </div>
+
+                <!-- Exercise Cards for that Date -->
+                <div id="dailyExerciseList" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================
+         MODAL 3: INJURY & ILLNESS TRACKER
+    ================================================================== -->
+    <div id="injuryModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate w-full max-w-5xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+                <div>
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
+                        Health &amp; Recovery Log
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">Injury &amp; Illness Tracker</h2>
+                </div>
+                <button id="closeInjuryModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
+                <!-- Status Summary Counters -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                    <div class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30">
+                        <div class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">Active</div>
+                        <div id="injuryCountActive" class="text-2xl font-extrabold font-mono text-rose-700 dark:text-rose-300 mt-0.5">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30">
+                        <div class="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">Recovering</div>
+                        <div id="injuryCountRecovering" class="text-2xl font-extrabold font-mono text-amber-700 dark:text-amber-300 mt-0.5">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30">
+                        <div class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Resolved</div>
+                        <div id="injuryCountResolved" class="text-2xl font-extrabold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <!-- Add / Edit Entry Form -->
+                <form id="injuryForm" class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 id="injuryFormTitle" class="text-sm font-bold text-slate-800 dark:text-slate-100">Log New Injury / Illness</h3>
+                        <button type="button" id="cancelEditInjuryBtn" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancel Edit</button>
+                    </div>
+                    <input type="hidden" id="injuryEditId" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Type</label>
+                            <select id="injType" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Injury">Injury</option>
+                                <option value="Illness">Illness</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Title / Affected Area</label>
+                            <input id="injTitle" type="text" required placeholder="e.g., Left Shoulder Strain, Flu..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Severity</label>
+                            <select id="injSeverity" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Mild">Mild</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="Severe">Severe</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+                            <select id="injStatus" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Active">Active</option>
+                                <option value="Recovering">Recovering</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Start Date</label>
+                            <input id="injStartDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">End / Recovery Date (Optional)</label>
+                            <input id="injEndDate" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" id="injurySubmitBtn" class="w-full py-2 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors">
+                                Save Entry
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes / Training Modifications</label>
+                        <input id="injNotes" type="text" placeholder="e.g., Avoid overhead pressing, reduced load 20%..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </form>
+
+                <!-- Filter & List -->
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Logged Entries</h3>
+                        <select id="injuryStatusFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Recovering">Recovering</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+                    </div>
+                    <div id="injuryList" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[60] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6">
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+            <p id="confirmMessage" class="text-sm text-slate-500 dark:text-slate-400 mt-2">Are you sure?</p>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+                <button id="confirmProceedBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-16 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* =====================================================================
+           CONSTANTS & STATE
+        ===================================================================== */
+        const STORAGE_KEY_DATA = 'ironlog_entries_v2';
+        const STORAGE_KEY_SETS = 'ironlog_num_sets_v2';
+        const STORAGE_KEY_THEME = 'ironlog_theme_v2';
+        const STORAGE_KEY_INJURIES = 'ironlog_injuries_v2';
+        const MIN_SETS = 5;
+
+        const FOCUS_OPTIONS = ['Hypertrophy', 'Max Strength', 'Power', 'Endurance'];
+        const FOCUS_STYLES = {
+            'Hypertrophy': 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800/70',
+            'Max Strength': 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/70',
+            'Power': 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/70',
+            'Endurance': 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/70'
+        };
+
+        let entries = [];
+        let injuries = [];
+        let numSets = MIN_SETS;
+        let currentHistoryExercise = '';
+        let historySortDesc = true;
+        let chartInstance = null;
+        let chartMetric = 'est1RM'; // 'est1RM' | 'volume'
+        let pendingConfirmAction = null;
+
+        /* =====================================================================
+           SAMPLE DATA (RICH MULTI-DATE & 1-12RM COVERAGE)
+        ===================================================================== */
+        function getSampleWorkouts() {
+            return [
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-18',
+                    exercise: 'Barbell Back Squat',
+                    focus: 'Max Strength',
+                    sets: [
+                        { load: 315, reps: 1 },
+                        { load: 295, reps: 3 },
+                        { load: 275, reps: 5 },
+                        { load: 255, reps: 6 },
+                        { load: 225, reps: 8 }
+                    ],
+                    rpe: 9,
+                    notes: 'New top single! Felt solid out of the hole.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-18',
+                    exercise: 'Romanian Deadlift',
+                    focus: 'Hypertrophy',
+                    sets: [
+                        { load: 205, reps: 8 },
+                        { load: 205, reps: 8 },
+                        { load: 185, reps: 10 },
+                        { load: 185, reps: 10 },
+                        { load: 165, reps: 12 }
+                    ],
+                    rpe: 8,
+                    notes: 'Deep hamstring stretch, 3s eccentric.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-16',
+                    exercise: 'Barbell Bench Press',
+                    focus: 'Max Strength',
+                    sets: [
+                        { load: 245, reps: 1 },
+                        { load: 235, reps: 2 },
+                        { load: 225, reps: 4 },
+                        { load: 205, reps: 6 },
+                        { load: 185, reps: 10 }
+                    ],
+                    rpe: 9.5,
+                    notes: 'Paused on 225×4. Great leg drive.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-16',
+                    exercise: 'Barbell Row',
+                    focus: 'Hypertrophy',
+                    sets: [
+                        { load: 165, reps: 8 },
+                        { load: 165, reps: 8 },
+                        { load: 155, reps: 10 },
+                        { load: 145, reps: 12 },
+                        { load: '', reps: '' }
+                    ],
+                    rpe: 8,
+                    notes: 'Straps on last two sets.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-14',
+                    exercise: 'Deadlift',
+                    focus: 'Max Strength',
+                    sets: [
+                        { load: 385, reps: 1 },
+                        { load: 365, reps: 2 },
+                        { load: 335, reps: 4 },
+                        { load: 315, reps: 5 },
+                        { load: '', reps: '' }
+                    ],
+                    rpe: 9,
+                    notes: 'Hook grip felt locked in.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-14',
+                    exercise: 'Overhead Press',
+                    focus: 'Hypertrophy',
+                    sets: [
+                        { load: 135, reps: 5 },
+                        { load: 125, reps: 7 },
+                        { load: 115, reps: 9 },
+                        { load: 105, reps: 11 },
+                        { load: 95, reps: 12 }
+                    ],
+                    rpe: 8.5,
+                    notes: 'Strict, slight shoulder fatigue on set 5.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-11',
+                    exercise: 'Barbell Back Squat',
+                    focus: 'Hypertrophy',
+                    sets: [
+                        { load: 265, reps: 4 },
+                        { load: 245, reps: 7 },
+                        { load: 215, reps: 9 },
+                        { load: 205, reps: 10 },
+                        { load: 185, reps: 12 }
+                    ],
+                    rpe: 8.5,
+                    notes: 'Volume day, short 2-min rests.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-09',
+                    exercise: 'Barbell Bench Press',
+                    focus: 'Hypertrophy',
+                    sets: [
+                        { load: 215, reps: 5 },
+                        { load: 205, reps: 7 },
+                        { load: 195, reps: 8 },
+                        { load: 185, reps: 9 },
+                        { load: 165, reps: 12 }
+                    ],
+                    rpe: 8,
+                    notes: 'Smooth bar path throughout.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-07',
+                    exercise: 'Barbell Back Squat',
+                    focus: 'Power',
+                    sets: [
+                        { load: 285, reps: 2 },
+                        { load: 265, reps: 3 },
+                        { load: 245, reps: 5 },
+                        { load: 225, reps: 6 },
+                        { load: '', reps: '' }
+                    ],
+                    rpe: 7,
+                    notes: 'Explosive concentric focus.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-05',
+                    exercise: 'Overhead Press',
+                    focus: 'Max Strength',
+                    sets: [
+                        { load: 150, reps: 1 },
+                        { load: 145, reps: 2 },
+                        { load: 140, reps: 3 },
+                        { load: 130, reps: 6 },
+                        { load: 115, reps: 8 }
+                    ],
+                    rpe: 9,
+                    notes: 'Beltless PR attempt.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    date: '2026-12-02',
+                    exercise: 'Deadlift',
+                    focus: 'Endurance',
+                    sets: [
+                        { load: 295, reps: 8 },
+                        { load: 275, reps: 10 },
+                        { load: 245, reps: 12 },
+                        { load: '', reps: '' },
+                        { load: '', reps: '' }
+                    ],
+                    rpe: 7.5,
+                    notes: 'Touch and go conditioning sets.'
+                }
+            ];
+        }
+
+        function getSampleInjuries() {
+            return [
+                {
+                    id: crypto.randomUUID(),
+                    type: 'Injury',
+                    title: 'Right Forearm / Wrist Strain',
+                    severity: 'Mild',
+                    status: 'Recovering',
+                    startDate: '2026-12-13',
+                    endDate: '',
+                    notes: 'Using wrist wraps on heavy bench and avoiding straight-bar curls.'
+                },
+                {
+                    id: crypto.randomUUID(),
+                    type: 'Illness',
+                    title: 'Seasonal Cold / Flu',
+                    severity: 'Moderate',
+                    status: 'Resolved',
+                    startDate: '2026-11-26',
+                    endDate: '2026-12-01',
+                    notes: 'Took 5 days off lifting to recover fully before starting December block.'
+                }
+            ];
+        }
+
+        /* =====================================================================
+           STORAGE & HELPERS
+        ===================================================================== */
+        function loadState() {
+            try {
+                const savedSets = parseInt(localStorage.getItem(STORAGE_KEY_SETS), 10);
+                numSets = (!isNaN(savedSets) && savedSets >= MIN_SETS) ? savedSets : MIN_SETS;
+
+                const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+                entries = savedData ? JSON.parse(savedData) : getSampleWorkouts();
+                if (!Array.isArray(entries)) entries = getSampleWorkouts();
+
+                entries.forEach(e => {
+                    if (!Array.isArray(e.sets)) e.sets = [];
+                    while (e.sets.length < numSets) e.sets.push({ load: '', reps: '' });
+                });
+
+                const savedInj = localStorage.getItem(STORAGE_KEY_INJURIES);
+                injuries = savedInj ? JSON.parse(savedInj) : getSampleInjuries();
+                if (!Array.isArray(injuries)) injuries = getSampleInjuries();
+
+                const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'dark';
+                document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+            } catch (err) {
+                console.error(err);
+                entries = getSampleWorkouts();
+                injuries = getSampleInjuries();
+                numSets = MIN_SETS;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(entries));
+                localStorage.setItem(STORAGE_KEY_SETS, String(numSets));
+                localStorage.setItem(STORAGE_KEY_INJURIES, JSON.stringify(injuries));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function calcRowTotals(entry) {
+            let totalReps = 0;
+            let volume = 0;
+            let maxLoad = 0;
+            let bestEst1RM = 0;
+            let setsCompleted = 0;
+
+            (entry.sets || []).forEach(s => {
+                const l = parseFloat(s.load);
+                const r = parseFloat(s.reps);
+                if (!isNaN(r) && r > 0) {
+                    totalReps += r;
+                    setsCompleted += 1;
+                }
+                if (!isNaN(l) && l > 0 && !isNaN(r) && r > 0) {
+                    volume += l * r;
+                    if (l > maxLoad) maxLoad = l;
+                    const e1rm = r === 1 ? l : l * (1 + r / 30); // Epley formula
+                    if (e1rm > bestEst1RM) bestEst1RM = e1rm;
+                }
+            });
+
+            return { totalReps, volume, maxLoad, bestEst1RM: Math.round(bestEst1RM), setsCompleted };
+        }
+
+        function getActiveInjuriesForDate(dateStr) {
+            if (!dateStr) return [];
+            return injuries.filter(inj => {
+                if (!inj.startDate) return false;
+                const afterStart = dateStr >= inj.startDate;
+                const beforeEnd = !inj.endDate ? (inj.status !== 'Resolved') : (dateStr <= inj.endDate);
+                return afterStart && beforeEnd;
+            });
+        }
+
+        function updateActiveInjuryBadge() {
+            const count = injuries.filter(i => i.status === 'Active' || i.status === 'Recovering').length;
+            const badge = document.getElementById('activeInjuryBadge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function fmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function formatPrettyDate(dateStr) {
+            if (!dateStr) return '—';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+            return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2400);
+        }
+
+        function getFilteredEntries() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const focusVal = document.getElementById('focusFilter').value;
+            return entries.filter(e => {
+                const matchFocus = focusVal === 'ALL' || e.focus === focusVal;
+                const matchQuery = !query ||
+                    (e.exercise || '').toLowerCase().includes(query) ||
+                    (e.notes || '').toLowerCase().includes(query) ||
+                    (e.date || '').includes(query);
+                return matchFocus && matchQuery;
+            });
+        }
+
+        function updateExerciseDatalist() {
+            const datalist = document.getElementById('exerciseDatalist');
+            const unique = [...new Set(entries.map(e => (e.exercise || '').trim()).filter(Boolean))].sort();
+            datalist.innerHTML = unique.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+        }
+
+        /* =====================================================================
+           MAIN SPREADSHEET RENDERING
+        ===================================================================== */
+        function renderTableHead() {
+            const thead = document.getElementById('tableHead');
+            let setHeaders = '';
+            for (let i = 1; i <= numSets; i++) {
+                setHeaders += `
+                    <th class="px-2 py-2.5 text-center border-l border-slate-200 dark:border-slate-700/80 min-w-[76px] bg-slate-100/95 dark:bg-slate-800/95">
+                        <div class="text-[10px] text-slate-400">Set ${i}</div>
+                        <div>Load</div>
+                    </th>
+                    <th class="px-2 py-2.5 text-center min-w-[60px] bg-slate-100/95 dark:bg-slate-800/95">
+                        <div class="text-[10px] text-slate-400">Set ${i}</div>
+                        <div>Reps</div>
+                    </th>
+                `;
+            }
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="sticky left-0 z-30 bg-slate-100 dark:bg-slate-800 px-3 py-3 min-w-[162px] max-w-[162px]">Date</th>
+                    <th class="sticky left-[162px] z-30 bg-slate-100 dark:bg-slate-800 px-3 py-3 min-w-[235px] max-w-[235px] sticky-col-shadow border-r border-slate-200 dark:border-slate-700">Exercise</th>
+                    <th class="px-3 py-3 min-w-[138px]">Focus</th>
+                    ${setHeaders}
+                    <th class="px-3 py-3 text-right border-l border-slate-200 dark:border-slate-700 min-w-[82px] bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300">Total Reps</th>
+                    <th class="px-3 py-3 text-right min-w-[112px] bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300">Volume (lbs)</th>
+                    <th class="px-2 py-3 text-center min-w-[68px]">RPE</th>
+                    <th class="px-3 py-3 min-w-[195px]">Notes</th>
+                    <th class="px-3 py-3 text-center min-w-[82px]">Actions</th>
+                </tr>
+            `;
+
+            const removeBtn = document.getElementById('removeSetColBtn');
+            removeBtn.classList.toggle('hidden', numSets <= MIN_SETS);
+            removeBtn.classList.toggle('flex', numSets > MIN_SETS);
+        }
+
+        function renderTableBody() {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            const visible = getFilteredEntries();
+
+            if (visible.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                updateSummaryBar([]);
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            tbody.innerHTML = visible.map(entry => {
+                const totals = calcRowTotals(entry);
+                const focusStyle = FOCUS_STYLES[entry.focus] || FOCUS_STYLES['Hypertrophy'];
+                const activeOnDate = getActiveInjuriesForDate(entry.date);
+                const hasInjuryDot = activeOnDate.length > 0
+                    ? `<span title="${escapeHtml(activeOnDate.map(i => i.title).join(', '))}" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>`
+                    : '';
+
+                let setCells = '';
+                for (let i = 0; i < numSets; i++) {
+                    const s = entry.sets[i] || { load: '', reps: '' };
+                    setCells += `
+                        <td class="p-1 border-l border-slate-100 dark:border-slate-800">
+                            <input type="number" step="any" min="0" value="${escapeHtml(s.load)}" placeholder="—"
+                                data-id="${entry.id}" data-set="${i}" data-field="load"
+                                class="cell-input w-full text-center font-mono text-xs sm:text-sm py-1.5 px-1 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/70">
+                        </td>
+                        <td class="p-1">
+                            <input type="number" step="1" min="0" value="${escapeHtml(s.reps)}" placeholder="—"
+                                data-id="${entry.id}" data-set="${i}" data-field="reps"
+                                class="cell-input w-full text-center font-mono text-xs sm:text-sm py-1.5 px-1 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/70">
+                        </td>
+                    `;
+                }
+
+                return `
+                    <tr class="group hover:bg-blue-50/40 dark:hover:bg-slate-800/40 transition-colors" data-row-id="${entry.id}">
+                        <!-- Sticky Date + Daily Workout Trigger -->
+                        <td class="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-blue-50/70 dark:group-hover:bg-slate-800/90 px-2 py-1.5 min-w-[162px] max-w-[162px]">
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="openDailyWorkoutModal('${escapeHtml(entry.date)}')"
+                                    title="Open Daily Workout for ${escapeHtml(entry.date)}"
+                                    class="shrink-0 p-1 rounded-md text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors flex items-center gap-1">
+                                    <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                                    ${hasInjuryDot}
+                                </button>
+                                <input type="date" value="${escapeHtml(entry.date)}" data-id="${entry.id}" data-field="date"
+                                    class="cell-input flex-1 min-w-0 font-mono text-[11px] py-1 px-1 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
+                            </div>
+                        </td>
+
+                        <!-- Sticky Exercise + History & 1-12RM Trigger -->
+                        <td class="sticky left-[162px] z-10 bg-white dark:bg-slate-900 group-hover:bg-blue-50/70 dark:group-hover:bg-slate-800/90 px-2 py-1.5 min-w-[235px] max-w-[235px] sticky-col-shadow border-r border-slate-200 dark:border-slate-700/80">
+                            <div class="flex items-center gap-1">
+                                <input type="text" list="exerciseDatalist" value="${escapeHtml(entry.exercise)}" placeholder="Exercise name..."
+                                    data-id="${entry.id}" data-field="exercise"
+                                    class="cell-input flex-1 min-w-0 font-semibold text-xs sm:text-sm py-1.5 px-1.5 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100">
+                                <button type="button" onclick="openHistoryModal('${escapeHtml(entry.exercise).replace(/'/g, "\\'")}')"
+                                    title="View History, Charts & 1–12RM PRs"
+                                    class="shrink-0 p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors">
+                                    <i data-lucide="line-chart" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+
+                        <!-- Focus Select -->
+                        <td class="px-2 py-1.5">
+                            <select data-id="${entry.id}" data-field="focus"
+                                class="cell-input w-full text-xs font-semibold py-1.5 px-2 rounded-lg border cursor-pointer transition-colors ${focusStyle}">
+                                ${FOCUS_OPTIONS.map(opt => `<option value="${opt}" ${entry.focus === opt ? 'selected' : ''} class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">${opt}</option>`).join('')}
+                            </select>
+                        </td>
+
+                        ${setCells}
+
+                        <!-- Auto Totals -->
+                        <td class="px-3 py-1.5 text-right font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20 border-l border-slate-200 dark:border-slate-700/80" data-total-reps="${entry.id}">${fmtNum(totals.totalReps)}</td>
+                        <td class="px-3 py-1.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/20" data-total-vol="${entry.id}">${fmtNum(totals.volume)}</td>
+
+                        <!-- RPE -->
+                        <td class="p-1">
+                            <input type="number" step="0.5" min="1" max="10" value="${escapeHtml(entry.rpe)}" placeholder="—"
+                                data-id="${entry.id}" data-field="rpe"
+                                class="cell-input w-full text-center font-mono text-xs sm:text-sm py-1.5 px-1 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/70">
+                        </td>
+
+                        <!-- Notes -->
+                        <td class="p-1">
+                            <input type="text" value="${escapeHtml(entry.notes)}" placeholder="Add notes..."
+                                data-id="${entry.id}" data-field="notes"
+                                class="cell-input w-full text-xs sm:text-sm py-1.5 px-2 bg-transparent rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300">
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-2 py-1.5 text-center">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="duplicateRow('${entry.id}')" title="Duplicate Row"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="deleteRow('${entry.id}')" title="Delete Row"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateSummaryBar(visible);
+            lucide.createIcons();
+        }
+
+        function updateSummaryBar(visible) {
+            let totalReps = 0;
+            let totalVolume = 0;
+            visible.forEach(e => {
+                const t = calcRowTotals(e);
+                totalReps += t.totalReps;
+                totalVolume += t.volume;
+            });
+            document.getElementById('summaryRows').textContent = fmtNum(visible.length);
+            document.getElementById('summaryReps').textContent = fmtNum(totalReps);
+            document.getElementById('summaryVolume').textContent = `${fmtNum(totalVolume)} lbs`;
+        }
+
+        function renderAll() {
+            updateExerciseDatalist();
+            updateActiveInjuryBadge();
+            renderTableHead();
+            renderTableBody();
+        }
+
+        /* =====================================================================
+           SPREADSHEET MUTATIONS
+        ===================================================================== */
+        function handleTableInput(e) {
+            const target = e.target;
+            const id = target.dataset.id;
+            const field = target.dataset.field;
+            if (!id || !field) return;
+
+            const entry = entries.find(item => item.id === id);
+            if (!entry) return;
+
+            if (target.dataset.set !== undefined) {
+                const setIdx = parseInt(target.dataset.set, 10);
+                if (!entry.sets[setIdx]) entry.sets[setIdx] = { load: '', reps: '' };
+                entry.sets[setIdx][field] = target.value;
+
+                const totals = calcRowTotals(entry);
+                const rCell = document.querySelector(`[data-total-reps="${id}"]`);
+                const vCell = document.querySelector(`[data-total-vol="${id}"]`);
+                if (rCell) rCell.textContent = fmtNum(totals.totalReps);
+                if (vCell) vCell.textContent = fmtNum(totals.volume);
+                updateSummaryBar(getFilteredEntries());
+            } else {
+                entry[field] = target.value;
+                if (field === 'focus') {
+                    Object.values(FOCUS_STYLES).forEach(cls => cls.split(' ').forEach(c => target.classList.remove(c)));
+                    (FOCUS_STYLES[target.value] || FOCUS_STYLES['Hypertrophy']).split(' ').forEach(c => target.classList.add(c));
+                }
+                if (field === 'exercise') updateExerciseDatalist();
+            }
+            saveState();
+        }
+
+        function addRow() {
+            const today = new Date().toISOString().split('T')[0];
+            entries.unshift({
+                id: crypto.randomUUID(),
+                date: today,
+                exercise: '',
+                focus: 'Hypertrophy',
+                sets: Array.from({ length: numSets }, () => ({ load: '', reps: '' })),
+                rpe: '',
+                notes: ''
+            });
+            saveState();
+            renderTableBody();
+            showToast('Added new row', 'success');
+            const firstInput = document.querySelector('#tableBody tr:first-child input[data-field="exercise"]');
+            if (firstInput) firstInput.focus();
+        }
+
+        window.duplicateRow = function(id) {
+            const idx = entries.findIndex(e => e.id === id);
+            if (idx === -1) return;
+            const orig = entries[idx];
+            entries.splice(idx, 0, {
+                ...orig,
+                id: crypto.randomUUID(),
+                date: new Date().toISOString().split('T')[0],
+                sets: orig.sets.map(s => ({ ...s }))
+            });
+            saveState();
+            renderTableBody();
+            showToast(`Duplicated "${orig.exercise || 'Row'}"`, 'info');
+        };
+
+        window.deleteRow = function(id) {
+            entries = entries.filter(e => e.id !== id);
+            saveState();
+            renderAll();
+            showToast('Row deleted', 'info');
+        };
+
+        function addSetColumn() {
+            numSets += 1;
+            entries.forEach(e => {
+                while (e.sets.length < numSets) e.sets.push({ load: '', reps: '' });
+            });
+            saveState();
+            renderAll();
+            showToast(`Added Set ${numSets} column`, 'success');
+        }
+
+        function removeSetColumn() {
+            if (numSets <= MIN_SETS) return;
+            numSets -= 1;
+            saveState();
+            renderAll();
+            showToast(`Showing ${numSets} sets`, 'info');
+        }
+
+        /* =====================================================================
+           MODAL 1: EXERCISE HISTORY + 1–12 RM PERSONAL RECORDS
+        ===================================================================== */
+        window.openHistoryModal = function(exerciseName) {
+            const clean = (exerciseName || '').trim();
+            if (!clean) {
+                showToast('Enter an exercise name first', 'warning');
+                return;
+            }
+            // Close daily modal if open so user cleanly transitions
+            closeDailyModal();
+            currentHistoryExercise = clean;
+            document.getElementById('modalExerciseTitle').textContent = clean;
+            const modal = document.getElementById('historyModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderHistoryContent();
+        };
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('historyModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        }
+
+        function compute1to12RMs(matchingEntries) {
+            // Map repCount (1..12) -> { load, date }
+            const rms = {};
+            for (let r = 1; r <= 12; r++) rms[r] = null;
+
+            let heaviestOverall = 0;
+
+            matchingEntries.forEach(m => {
+                (m.sets || []).forEach(s => {
+                    const load = parseFloat(s.load);
+                    const reps = parseInt(s.reps, 10);
+                    if (!isNaN(load) && load > 0 && !isNaN(reps) && reps >= 1 && reps <= 12) {
+                        if (load > heaviestOverall) heaviestOverall = load;
+                        if (!rms[reps] || load > rms[reps].load || (load === rms[reps].load && m.date > rms[reps].date)) {
+                            rms[reps] = { load, date: m.date };
+                        }
+                    }
+                });
+            });
+
+            return { rms, heaviestOverall };
+        }
+
+        function renderHistoryContent() {
+            const matching = entries
+                .filter(e => (e.exercise || '').trim().toLowerCase() === currentHistoryExercise.toLowerCase())
+                .map(e => ({ ...e, _totals: calcRowTotals(e) }));
+
+            let maxLoad = 0, bestEst1RM = 0, maxVolume = 0;
+            matching.forEach(m => {
+                if (m._totals.maxLoad > maxLoad) maxLoad = m._totals.maxLoad;
+                if (m._totals.bestEst1RM > bestEst1RM) bestEst1RM = m._totals.bestEst1RM;
+                if (m._totals.volume > maxVolume) maxVolume = m._totals.volume;
+            });
+
+            document.getElementById('kpiSessions').textContent = fmtNum(matching.length);
+            document.getElementById('kpiMaxLoad').textContent = `${fmtNum(maxLoad)} lbs`;
+            document.getElementById('kpiEst1RM').textContent = `${fmtNum(bestEst1RM)} lbs`;
+            document.getElementById('kpiMaxVolume').textContent = `${fmtNum(maxVolume)} lbs`;
+
+            // Render 1-12 RM Grid
+            const { rms, heaviestOverall } = compute1to12RMs(matching);
+            const rmGrid = document.getElementById('rmGrid');
+            rmGrid.innerHTML = Array.from({ length: 12 }, (_, idx) => {
+                const rep = idx + 1;
+                const rec = rms[rep];
+                const isHeaviest = rec && rec.load === heaviestOverall && heaviestOverall > 0;
+                const isKeyRM = (rep === 1 || rep === 3 || rep === 5);
+
+                const cardClasses = rec
+                    ? (isHeaviest
+                        ? 'border-amber-400 dark:border-amber-500/80 bg-amber-50/80 dark:bg-amber-950/30 ring-1 ring-amber-400/50'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500')
+                    : 'border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 opacity-70';
+
+                return `
+                    <div class="p-3 rounded-xl border transition-colors flex flex-col justify-between ${cardClasses}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-extrabold font-mono ${isHeaviest ? 'text-amber-600 dark:text-amber-400' : (isKeyRM ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400')}">${rep}RM</span>
+                            ${isHeaviest ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-white uppercase">PR</span>' : ''}
+                        </div>
+                        <div class="mt-1.5 text-base font-extrabold font-mono text-slate-900 dark:text-white">
+                            ${rec ? `${fmtNum(rec.load)} <span class="text-[11px] font-semibold text-slate-400">lbs</span>` : '<span class="text-slate-400">—</span>'}
+                        </div>
+                        <div class="mt-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            ${rec ? `<button type="button" onclick="openDailyWorkoutModal('${escapeHtml(rec.date)}')" class="hover:text-blue-500 hover:underline transition-colors">${escapeHtml(rec.date)}</button>` : 'Not recorded'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Sortable Session Table
+            const sortedTable = [...matching].sort((a, b) => {
+                const cmp = (a.date || '').localeCompare(b.date || '');
+                return historySortDesc ? -cmp : cmp;
+            });
+            document.getElementById('sortOrderLabel').textContent = historySortDesc ? 'Newest First' : 'Oldest First';
+
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = sortedTable.map(m => {
+                const fCls = FOCUS_STYLES[m.focus] || FOCUS_STYLES['Hypertrophy'];
+                const setsHtml = (m.sets || [])
+                    .filter(s => s.load !== '' && s.reps !== '')
+                    .map(s => `<span class="inline-block px-1.5 py-0.5 mr-1 mb-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">${s.load}×${s.reps}</span>`)
+                    .join('') || '<span class="text-slate-400">—</span>';
+
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="px-3.5 py-2.5">
+                            <button type="button" onclick="openDailyWorkoutModal('${escapeHtml(m.date)}')"
+                                class="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                                ${escapeHtml(m.date)}
+                            </button>
+                        </td>
+                        <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${fCls}">${escapeHtml(m.focus)}</span></td>
+                        <td class="px-3.5 py-2.5 whitespace-normal max-w-[260px]">${setsHtml}</td>
+                        <td class="px-3.5 py-2.5 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">${fmtNum(m._totals.totalReps)}</td>
+                        <td class="px-3.5 py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${fmtNum(m._totals.volume)} lbs</td>
+                        <td class="px-3.5 py-2.5 text-center font-mono">${m.rpe ? escapeHtml(m.rpe) : '—'}</td>
+                        <td class="px-3.5 py-2.5 text-slate-500 dark:text-slate-400 whitespace-normal max-w-[200px]">${escapeHtml(m.notes || '—')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Chart (chronological)
+            const sortedChart = [...matching].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            renderProgressChart(sortedChart);
+            lucide.createIcons();
+        }
+
+        function renderProgressChart(data) {
+            const ctx = document.getElementById('exerciseChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.15)';
+            const textColor = isDark ? '#94a3b8' : '#475569';
+
+            const labels = data.map(d => d.date);
+            const is1RM = chartMetric === 'est1RM';
+            const values = data.map(d => is1RM ? d._totals.bestEst1RM : d._totals.volume);
+            const labelText = is1RM ? 'Estimated 1RM (lbs)' : 'Load Volume (lbs)';
+            const strokeColor = is1RM ? '#6366f1' : '#10b981';
+            const fillColor = is1RM ? 'rgba(99, 102, 241, 0.15)' : 'rgba(16, 185, 129, 0.15)';
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: labelText,
+                        data: values,
+                        borderColor: strokeColor,
+                        backgroundColor: fillColor,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: strokeColor,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 7,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: isDark ? '#0f172a' : '#1e293b',
+                            callbacks: { label: c => `${labelText}: ${Number(c.parsed.y).toLocaleString()} lbs` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function setChartMetric(metric) {
+            chartMetric = metric;
+            const b1 = document.getElementById('chartMetric1RM');
+            const b2 = document.getElementById('chartMetricVolume');
+            const activeCls = 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+            const inactiveCls = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            b1.className = metric === 'est1RM' ? activeCls : inactiveCls;
+            b2.className = metric === 'volume' ? activeCls : inactiveCls;
+            renderHistoryContent();
+        }
+
+        /* =====================================================================
+           MODAL 2: DAILY WORKOUT SUMMARY
+        ===================================================================== */
+        window.openDailyWorkoutModal = function(dateStr) {
+            if (!dateStr) return;
+            closeHistoryModal();
+
+            const dayEntries = entries.filter(e => e.date === dateStr);
+            document.getElementById('dailyModalTitle').textContent = formatPrettyDate(dateStr);
+
+            // Check active injury/illness on this date
+            const activeInj = getActiveInjuriesForDate(dateStr);
+            const alertBox = document.getElementById('dailyInjuryAlert');
+            if (activeInj.length > 0) {
+                alertBox.classList.remove('hidden');
+                alertBox.innerHTML = activeInj.map(inj => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                        <i data-lucide="alert-triangle" class="w-3 h-3"></i>
+                        ${escapeHtml(inj.type)}: ${escapeHtml(inj.title)} (${escapeHtml(inj.status)})
+                    </span>
+                `).join('');
+            } else {
+                alertBox.classList.add('hidden');
+                alertBox.innerHTML = '';
+            }
+
+            let totalSets = 0, totalReps = 0, totalVol = 0;
+            dayEntries.forEach(e => {
+                const t = calcRowTotals(e);
+                totalSets += t.setsCompleted;
+                totalReps += t.totalReps;
+                totalVol += t.volume;
+            });
+
+            document.getElementById('dailyKpiExercises').textContent = fmtNum(dayEntries.length);
+            document.getElementById('dailyKpiSets').textContent = fmtNum(totalSets);
+            document.getElementById('dailyKpiReps').textContent = fmtNum(totalReps);
+            document.getElementById('dailyKpiVolume').textContent = `${fmtNum(totalVol)} lbs`;
+
+            const list = document.getElementById('dailyExerciseList');
+            if (dayEntries.length === 0) {
+                list.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">No exercises logged on this date.</div>`;
+            } else {
+                list.innerHTML = dayEntries.map(e => {
+                    const t = calcRowTotals(e);
+                    const fCls = FOCUS_STYLES[e.focus] || FOCUS_STYLES['Hypertrophy'];
+                    const validSets = (e.sets || [])
+                        .map((s, idx) => ({ ...s, num: idx + 1 }))
+                        .filter(s => s.load !== '' || s.reps !== '');
+
+                    const setPills = validSets.map(s => `
+                        <div class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3">
+                            <span class="text-[11px] font-bold text-slate-400">SET ${s.num}</span>
+                            <span class="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${s.load || 0} <span class="text-[10px] font-normal text-slate-400">lbs</span> × ${s.reps || 0}</span>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/30 shadow-sm">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <button type="button" onclick="openHistoryModal('${escapeHtml(e.exercise).replace(/'/g, "\\'")}')"
+                                        class="text-base font-extrabold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1.5 text-left">
+                                        ${escapeHtml(e.exercise || 'Unnamed Exercise')}
+                                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                                    </button>
+                                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                                        <span class="px-2 py-0.5 rounded-md border text-[11px] font-semibold ${fCls}">${escapeHtml(e.focus)}</span>
+                                        ${e.rpe ? `<span class="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">RPE: ${escapeHtml(e.rpe)}</span>` : ''}
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-400 font-medium">Exercise Volume</div>
+                                    <div class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400">${fmtNum(t.volume)} lbs</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">${setPills}</div>
+                            ${e.notes ? `<div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400"><span class="font-semibold text-slate-700 dark:text-slate-300">Notes:</span> ${escapeHtml(e.notes)}</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('dailyModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        function closeDailyModal() {
+            const modal = document.getElementById('dailyModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =====================================================================
+           MODAL 3: INJURY & ILLNESS TRACKER
+        ===================================================================== */
+        function openInjuryModal() {
+            const modal = document.getElementById('injuryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (!document.getElementById('injStartDate').value) {
+                document.getElementById('injStartDate').value = new Date().toISOString().split('T')[0];
+            }
+            renderInjuryList();
+            lucide.createIcons();
+        }
+
+        function closeInjuryModal() {
+            const modal = document.getElementById('injuryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            resetInjuryForm();
+        }
+
+        function resetInjuryForm() {
+            document.getElementById('injuryEditId').value = '';
+            document.getElementById('injuryFormTitle').textContent = 'Log New Injury / Illness';
+            document.getElementById('injurySubmitBtn').textContent = 'Save Entry';
+            document.getElementById('cancelEditInjuryBtn').classList.add('hidden');
+            document.getElementById('injType').value = 'Injury';
+            document.getElementById('injTitle').value = '';
+            document.getElementById('injSeverity').value = 'Mild';
+            document.getElementById('injStatus').value = 'Active';
+            document.getElementById('injStartDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('injEndDate').value = '';
+            document.getElementById('injNotes').value = '';
+        }
+
+        function handleInjurySubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('injuryEditId').value;
+            const payload = {
+                type: document.getElementById('injType').value,
+                title: document.getElementById('injTitle').value.trim(),
+                severity: document.getElementById('injSeverity').value,
+                status: document.getElementById('injStatus').value,
+                startDate: document.getElementById('injStartDate').value,
+                endDate: document.getElementById('injEndDate').value,
+                notes: document.getElementById('injNotes').value.trim()
+            };
+            if (!payload.title) return;
+
+            if (editId) {
+                const idx = injuries.findIndex(i => i.id === editId);
+                if (idx !== -1) injuries[idx] = { ...injuries[idx], ...payload };
+                showToast('Updated entry', 'success');
+            } else {
+                injuries.unshift({ id: crypto.randomUUID(), ...payload });
+                showToast('Logged injury/illness entry', 'success');
+            }
+
+            saveState();
+            updateActiveInjuryBadge();
+            renderInjuryList();
+            renderTableBody(); // refresh warning dots on dates
+            resetInjuryForm();
+        }
+
+        window.editInjury = function(id) {
+            const inj = injuries.find(i => i.id === id);
+            if (!inj) return;
+            document.getElementById('injuryEditId').value = inj.id;
+            document.getElementById('injuryFormTitle').textContent = 'Edit Injury / Illness';
+            document.getElementById('injurySubmitBtn').textContent = 'Update Entry';
+            document.getElementById('cancelEditInjuryBtn').classList.remove('hidden');
+            document.getElementById('injType').value = inj.type;
+            document.getElementById('injTitle').value = inj.title;
+            document.getElementById('injSeverity').value = inj.severity;
+            document.getElementById('injStatus').value = inj.status;
+            document.getElementById('injStartDate').value = inj.startDate;
+            document.getElementById('injEndDate').value = inj.endDate || '';
+            document.getElementById('injNotes').value = inj.notes || '';
+        };
+
+        window.deleteInjury = function(id) {
+            injuries = injuries.filter(i => i.id !== id);
+            saveState();
+            updateActiveInjuryBadge();
+            renderInjuryList();
+            renderTableBody();
+            showToast('Deleted entry', 'info');
+        };
+
+        function renderInjuryList() {
+            const activeCount = injuries.filter(i => i.status === 'Active').length;
+            const recCount = injuries.filter(i => i.status === 'Recovering').length;
+            const resCount = injuries.filter(i => i.status === 'Resolved').length;
+
+            document.getElementById('injuryCountActive').textContent = activeCount;
+            document.getElementById('injuryCountRecovering').textContent = recCount;
+            document.getElementById('injuryCountResolved').textContent = resCount;
+
+            const filterVal = document.getElementById('injuryStatusFilter').value;
+            const filtered = injuries.filter(i => filterVal === 'ALL' || i.status === filterVal);
+
+            const statusBadge = {
+                'Active': 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/70',
+                'Recovering': 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/70',
+                'Resolved': 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800/70'
+            };
+
+            const list = document.getElementById('injuryList');
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="py-8 text-center text-sm text-slate-400">No entries match this filter.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(inj => `
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${statusBadge[inj.status] || statusBadge['Active']}">${escapeHtml(inj.status)}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(inj.type)} &bull; ${escapeHtml(inj.severity)}</span>
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(inj.title)}</h4>
+                        </div>
+                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            ${escapeHtml(inj.startDate)} → ${inj.endDate ? escapeHtml(inj.endDate) : 'Ongoing'}
+                        </div>
+                        ${inj.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(inj.notes)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="editInjury('${inj.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">Edit</button>
+                        <button type="button" onclick="deleteInjury('${inj.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /* =====================================================================
+           CSV EXPORT & CONFIRM MODAL
+        ===================================================================== */
+        function exportToCsv() {
+            if (entries.length === 0) { showToast('Nothing to export', 'warning'); return; }
+            const headers = ['Date', 'Exercise', 'Focus'];
+            for (let i = 1; i <= numSets; i++) headers.push(`Set ${i} Load (lbs)`, `Set ${i} Reps`);
+            headers.push('Total Reps', 'Load Volume (lbs)', 'RPE', 'Notes');
+
+            const rows = entries.map(e => {
+                const t = calcRowTotals(e);
+                const r = [e.date, e.exercise, e.focus];
+                for (let i = 0; i < numSets; i++) {
+                    const s = e.sets[i] || { load: '', reps: '' };
+                    r.push(s.load, s.reps);
+                }
+                r.push(t.totalReps, t.volume, e.rpe, e.notes);
+                return r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+            });
+
+            const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ironlog-export-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported CSV file', 'success');
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmAction = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmAction = null;
+        }
+
+        /* =====================================================================
+           INITIALIZATION
+        ===================================================================== */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+
+            const tbody = document.getElementById('tableBody');
+            tbody.addEventListener('input', handleTableInput);
+            tbody.addEventListener('change', handleTableInput);
+
+            document.getElementById('addRowBtn').addEventListener('click', addRow);
+            document.getElementById('addSetColBtn').addEventListener('click', addSetColumn);
+            document.getElementById('removeSetColBtn').addEventListener('click', removeSetColumn);
+            document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+            document.getElementById('searchInput').addEventListener('input', renderTableBody);
+            document.getElementById('focusFilter').addEventListener('change', renderTableBody);
+
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+                if (chartInstance && currentHistoryExercise) renderHistoryContent();
+            });
+
+            // Reset / Clear
+            document.getElementById('resetSampleBtn').addEventListener('click', () => {
+                openConfirmModal('Load Sample Data?', 'This will replace your current workouts and injury log with rich sample data.', () => {
+                    numSets = MIN_SETS;
+                    entries = getSampleWorkouts();
+                    injuries = getSampleInjuries();
+                    saveState();
+                    renderAll();
+                    showToast('Sample data loaded', 'success');
+                });
+            });
+            document.getElementById('clearAllBtn').addEventListener('click', () => {
+                openConfirmModal('Clear Entire Lift Log?', 'All workout rows will be permanently removed from local storage.', () => {
+                    entries = [];
+                    saveState();
+                    renderAll();
+                    showToast('All workouts cleared', 'info');
+                });
+            });
+
+            // Confirm modal
+            document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+                if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+                closeConfirmModal();
+            });
+
+            // History modal
+            document.getElementById('closeHistoryModal').addEventListener('click', closeHistoryModal);
+            document.getElementById('historyModal').addEventListener('click', e => { if (e.target.id === 'historyModal') closeHistoryModal(); });
+            document.getElementById('toggleSortBtn').addEventListener('click', () => { historySortDesc = !historySortDesc; renderHistoryContent(); });
+            document.getElementById('chartMetric1RM').addEventListener('click', () => setChartMetric('est1RM'));
+            document.getElementById('chartMetricVolume').addEventListener('click', () => setChartMetric('volume'));
+
+            // Daily Workout modal
+            document.getElementById('closeDailyModal').addEventListener('click', closeDailyModal);
+            document.getElementById('dailyModal').addEventListener('click', e => { if (e.target.id === 'dailyModal') closeDailyModal(); });
+
+            // Injury & Illness modal
+            document.getElementById('openInjuryBtn').addEventListener('click', openInjuryModal);
+            document.getElementById('closeInjuryModal').addEventListener('click', closeInjuryModal);
+            document.getElementById('injuryModal').addEventListener('click', e => { if (e.target.id === 'injuryModal') closeInjuryModal(); });
+            document.getElementById('injuryForm').addEventListener('submit', handleInjurySubmit);
+            document.getElementById('cancelEditInjuryBtn').addEventListener('click', resetInjuryForm);
+            document.getElementById('injuryStatusFilter').addEventListener('change', renderInjuryList);
+
+            // Global Escape key
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    closeHistoryModal();
+                    closeDailyModal();
+                    closeInjuryModal();
+                    closeConfirmModal();
+                }
+            });
+
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
