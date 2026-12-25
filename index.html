@@ -1,8 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker</title>
+
+    <!-- Browser tab favicon -->
+    <link rel="icon" type="image/png" href="icons/habit-tracker.png">
+    <!-- High-res icon for shortcuts & pinned apps -->
+    <link rel="apple-touch-icon" href="icons/habit-tracker.png">
     <title>IronLog — Weight Lifting Log & Analytics</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -22,26 +31,53 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         /* Custom subtle scrollbars */
-        .table-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
-        .table-scroll::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.08); border-radius: 9999px; }
-        .table-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
-        .table-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+        .table-scroll::-webkit-scrollbar {
+            height: 10px;
+            width: 10px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.08);
+            border-radius: 9999px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.45);
+            border-radius: 9999px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.7);
+        }
 
         /* Sticky column divider shadow */
-        .sticky-col-shadow { box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.14); }
-        .dark .sticky-col-shadow { box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.6); }
+        .sticky-col-shadow {
+            box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.14);
+        }
+
+        .dark .sticky-col-shadow {
+            box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.6);
+        }
 
         /* Hide number input spinners */
         input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
 
         /* Cell focus outline */
         .cell-input:focus {
@@ -52,54 +88,76 @@
 
         /* Modal animation */
         @keyframes modalIn {
-            from { opacity: 0; transform: scale(0.96) translateY(8px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
         }
-        .modal-animate { animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .modal-animate {
+            animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+<body
+    class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
 
     <!-- Top Header & Toolbar -->
-    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <header
+        class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="max-w-[1920px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
             <!-- Top Row: Brand & Global Utilities -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 text-white">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 text-white">
                         <i data-lucide="dumbbell" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h1 class="text-xl font-extrabold tracking-tight leading-none">Iron<span class="text-blue-600 dark:text-blue-400">Log</span></h1>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Weight Lifting Tracker, 1–12RM PRs &amp; Recovery Log</p>
+                        <h1 class="text-xl font-extrabold tracking-tight leading-none">Iron<span
+                                class="text-blue-600 dark:text-blue-400">Log</span></h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Weight Lifting
+                            Tracker, 1–12RM PRs &amp; Recovery Log</p>
                     </div>
                 </div>
 
                 <!-- Utility Buttons -->
                 <div class="flex flex-wrap items-center gap-2">
                     <!-- Injury & Illness Tracker Button -->
-                    <button id="openInjuryBtn" class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition-all active:scale-95">
+                    <button id="openInjuryBtn"
+                        class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition-all active:scale-95">
                         <i data-lucide="heart-pulse" class="w-4 h-4"></i>
                         <span>Injury &amp; Illness</span>
-                        <span id="activeInjuryBadge" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">0</span>
+                        <span id="activeInjuryBadge"
+                            class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">0</span>
                     </button>
 
-                    <button id="themeToggle" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-300">
+                    <button id="themeToggle" title="Toggle Dark/Light Mode"
+                        class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-300">
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
                         <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
                     </button>
 
-                    <button id="exportCsvBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+                    <button id="exportCsvBtn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
                         <i data-lucide="download" class="w-4 h-4 text-emerald-500"></i>
                         <span class="hidden sm:inline">Export CSV</span>
                     </button>
 
-                    <button id="resetSampleBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors text-slate-600 dark:text-slate-300">
+                    <button id="resetSampleBtn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition-colors text-slate-600 dark:text-slate-300">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         <span class="hidden md:inline">Sample Data</span>
                     </button>
 
-                    <button id="clearAllBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors">
+                    <button id="clearAllBtn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Clear</span>
                     </button>
@@ -109,17 +167,21 @@
             <!-- Second Row: Table Actions & Filters -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="addRowBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-500/30 transition-all active:scale-95">
+                    <button id="addRowBtn"
+                        class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-500/30 transition-all active:scale-95">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         Add Row
                     </button>
 
-                    <button id="addSetColBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+                    <button id="addSetColBtn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 text-xs sm:text-sm font-semibold transition-all active:scale-95">
                         <i data-lucide="columns-3" class="w-4 h-4"></i>
                         + Add Set Column
                     </button>
 
-                    <button id="removeSetColBtn" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors" title="Remove last extra set column (min 5)">
+                    <button id="removeSetColBtn"
+                        class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors"
+                        title="Remove last extra set column (min 5)">
                         <i data-lucide="minus" class="w-3.5 h-3.5"></i>
                         Remove Set
                     </button>
@@ -128,11 +190,14 @@
                 <!-- Search & Focus Filter -->
                 <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <div class="relative flex-1 sm:w-64">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input id="searchInput" type="text" placeholder="Search exercise, date, notes..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i data-lucide="search"
+                            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="searchInput" type="text" placeholder="Search exercise, date, notes..."
+                            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
 
-                    <select id="focusFilter" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select id="focusFilter"
+                        class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="ALL">All Focuses</option>
                         <option value="Hypertrophy">Hypertrophy</option>
                         <option value="Max Strength">Max Strength</option>
@@ -149,27 +214,34 @@
 
     <!-- Main Spreadsheet Container -->
     <main class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 py-4 flex flex-col">
-        <div class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col">
+        <div
+            class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col">
             <div class="table-scroll overflow-x-auto overflow-y-auto max-h-[calc(100vh-235px)] flex-1">
                 <table id="liftTable" class="w-full border-collapse text-left whitespace-nowrap">
-                    <thead id="tableHead" class="sticky top-0 z-20 bg-slate-100 dark:bg-slate-800/95 backdrop-blur text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></thead>
+                    <thead id="tableHead"
+                        class="sticky top-0 z-20 bg-slate-100 dark:bg-slate-800/95 backdrop-blur text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                    </thead>
                     <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
                 </table>
             </div>
 
             <!-- Empty State -->
             <div id="emptyState" class="hidden py-16 px-4 text-center flex-col items-center justify-center">
-                <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+                <div
+                    class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
                     <i data-lucide="clipboard-list" class="w-7 h-7"></i>
                 </div>
                 <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">No matching workouts found</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Click <span class="font-semibold text-blue-500">+ Add Row</span> to log a new lift or adjust your filters.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Click <span
+                        class="font-semibold text-blue-500">+ Add Row</span> to log a new lift or adjust your filters.
+                </p>
             </div>
         </div>
     </main>
 
     <!-- Live Summary Footer -->
-    <footer class="sticky bottom-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 py-2.5 px-4 sm:px-6">
+    <footer
+        class="sticky bottom-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 py-2.5 px-4 sm:px-6">
         <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
             <div class="flex flex-wrap items-center gap-5 sm:gap-8">
                 <div class="flex items-center gap-2">
@@ -182,12 +254,15 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-slate-500 dark:text-slate-400 font-medium">Total Load Volume:</span>
-                    <span id="summaryVolume" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">0 lbs</span>
+                    <span id="summaryVolume" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">0
+                        lbs</span>
                 </div>
             </div>
             <div class="text-[11px] text-slate-400 dark:text-slate-500 hidden lg:flex items-center gap-2">
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                Auto-saved locally &bull; Click any <span class="font-semibold text-blue-400">Date icon</span> for Daily Workout &bull; Click <span class="font-semibold text-blue-400">Chart icon</span> for Exercise 1–12RM History
+                Auto-saved locally &bull; Click any <span class="font-semibold text-blue-400">Date icon</span> for Daily
+                Workout &bull; Click <span class="font-semibold text-blue-400">Chart icon</span> for Exercise 1–12RM
+                History
             </div>
         </div>
     </footer>
@@ -195,18 +270,25 @@
     <!-- =================================================================
          MODAL 1: EXERCISE HISTORY & 1-12RM PERSONAL RECORDS
     ================================================================== -->
-    <div id="historyModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
-        <div class="modal-animate w-full max-w-6xl max-h-[93vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+    <div id="historyModal"
+        class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div
+            class="modal-animate w-full max-w-6xl max-h-[93vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header -->
-            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+            <div
+                class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
                 <div>
-                    <div class="text-[11px] uppercase tracking-wider font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <div
+                        class="text-[11px] uppercase tracking-wider font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                         <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
                         Exercise History &amp; Personal Records
                     </div>
-                    <h2 id="modalExerciseTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">—</h2>
+                    <h2 id="modalExerciseTitle"
+                        class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+                        —</h2>
                 </div>
-                <button id="closeHistoryModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                <button id="closeHistoryModal"
+                    class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -215,32 +297,47 @@
             <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
                 <!-- KPI Cards -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                    <div
+                        class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
                         <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Sessions</div>
-                        <div id="kpiSessions" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-1">0</div>
+                        <div id="kpiSessions"
+                            class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-1">0</div>
                     </div>
-                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                    <div
+                        class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
                         <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">All-Time Max Load</div>
-                        <div id="kpiMaxLoad" class="text-2xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-1">0 lbs</div>
+                        <div id="kpiMaxLoad"
+                            class="text-2xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-1">0 lbs</div>
                     </div>
-                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Best Est. 1RM (Epley)</div>
-                        <div id="kpiEst1RM" class="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-1">0 lbs</div>
+                    <div
+                        class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Best Est. 1RM (Epley)
+                        </div>
+                        <div id="kpiEst1RM"
+                            class="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-1">0 lbs
+                        </div>
                     </div>
-                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Highest Session Volume</div>
-                        <div id="kpiMaxVolume" class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-1">0 lbs</div>
+                    <div
+                        class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Highest Session Volume
+                        </div>
+                        <div id="kpiMaxVolume"
+                            class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-1">0 lbs
+                        </div>
                     </div>
                 </div>
 
                 <!-- 1-12 RM Personal Records Grid -->
-                <div class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+                <div
+                    class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div class="flex items-center gap-2">
                             <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
-                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">1–12 RM Personal Records</h3>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">1–12 RM Personal Records
+                            </h3>
                         </div>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Heaviest recorded set at exact rep count &bull; Click date for workout</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Heaviest recorded set at exact rep
+                            count &bull; Click date for workout</span>
                     </div>
                     <div id="rmGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
                         <!-- Dynamically rendered -->
@@ -251,9 +348,14 @@
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Progress Over Time</h3>
-                        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
-                            <button id="chartMetric1RM" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Est. 1RM</button>
-                            <button id="chartMetricVolume" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Load Volume</button>
+                        <div
+                            class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+                            <button id="chartMetric1RM"
+                                class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Est.
+                                1RM</button>
+                            <button id="chartMetricVolume"
+                                class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Load
+                                Volume</button>
                         </div>
                     </div>
                     <div class="relative h-56 sm:h-64 w-full">
@@ -265,13 +367,15 @@
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Session Log</h3>
-                        <button id="toggleSortBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                        <button id="toggleSortBtn"
+                            class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
                             Sort: <span id="sortOrderLabel">Newest First</span>
                         </button>
                     </div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                         <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
-                            <thead class="bg-slate-100 dark:bg-slate-800/80 text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                            <thead
+                                class="bg-slate-100 dark:bg-slate-800/80 text-[11px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                                 <tr>
                                     <th class="px-3.5 py-2.5">Date</th>
                                     <th class="px-3.5 py-2.5">Focus</th>
@@ -282,7 +386,8 @@
                                     <th class="px-3.5 py-2.5">Notes</th>
                                 </tr>
                             </thead>
-                            <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            </tbody>
                         </table>
                     </div>
                 </div>
@@ -293,20 +398,27 @@
     <!-- =================================================================
          MODAL 2: DAILY WORKOUT SUMMARY (CLICKABLE DATE)
     ================================================================== -->
-    <div id="dailyModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
-        <div class="modal-animate w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+    <div id="dailyModal"
+        class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div
+            class="modal-animate w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header -->
-            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+            <div
+                class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
                 <div>
-                    <div class="text-[11px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                    <div
+                        class="text-[11px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                         <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
                         Daily Workout Summary
                     </div>
-                    <h2 id="dailyModalTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">—</h2>
+                    <h2 id="dailyModalTitle"
+                        class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+                        —</h2>
                     <!-- Active Injury / Illness Indicator Banner -->
                     <div id="dailyInjuryAlert" class="hidden mt-2 flex flex-wrap gap-1.5"></div>
                 </div>
-                <button id="closeDailyModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                <button id="closeDailyModal"
+                    class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -315,21 +427,34 @@
             <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
                 <!-- Daily KPI Summary -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Exercises</div>
-                        <div id="dailyKpiExercises" class="text-xl font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">0</div>
+                    <div
+                        class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Exercises
+                        </div>
+                        <div id="dailyKpiExercises"
+                            class="text-xl font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">0</div>
                     </div>
-                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Sets Completed</div>
-                        <div id="dailyKpiSets" class="text-xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5">0</div>
+                    <div
+                        class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Sets
+                            Completed</div>
+                        <div id="dailyKpiSets"
+                            class="text-xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5">0</div>
                     </div>
-                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Reps</div>
-                        <div id="dailyKpiReps" class="text-xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0</div>
+                    <div
+                        class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Reps
+                        </div>
+                        <div id="dailyKpiReps"
+                            class="text-xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0</div>
                     </div>
-                    <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Volume</div>
-                        <div id="dailyKpiVolume" class="text-xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">0 lbs</div>
+                    <div
+                        class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Volume
+                        </div>
+                        <div id="dailyKpiVolume"
+                            class="text-xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">0 lbs
+                        </div>
                     </div>
                 </div>
 
@@ -342,18 +467,24 @@
     <!-- =================================================================
          MODAL 3: INJURY & ILLNESS TRACKER
     ================================================================== -->
-    <div id="injuryModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
-        <div class="modal-animate w-full max-w-5xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+    <div id="injuryModal"
+        class="hidden fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-sm">
+        <div
+            class="modal-animate w-full max-w-5xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
             <!-- Header -->
-            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
+            <div
+                class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50/80 dark:bg-slate-800/40">
                 <div>
-                    <div class="text-[11px] uppercase tracking-wider font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <div
+                        class="text-[11px] uppercase tracking-wider font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                         <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
                         Health &amp; Recovery Log
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">Injury &amp; Illness Tracker</h2>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+                        Injury &amp; Illness Tracker</h2>
                 </div>
-                <button id="closeInjuryModal" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
+                <button id="closeInjuryModal"
+                    class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -362,72 +493,100 @@
             <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-6">
                 <!-- Status Summary Counters -->
                 <div class="grid grid-cols-3 gap-3 sm:gap-4">
-                    <div class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30">
+                    <div
+                        class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30">
                         <div class="text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400">Active</div>
-                        <div id="injuryCountActive" class="text-2xl font-extrabold font-mono text-rose-700 dark:text-rose-300 mt-0.5">0</div>
+                        <div id="injuryCountActive"
+                            class="text-2xl font-extrabold font-mono text-rose-700 dark:text-rose-300 mt-0.5">0</div>
                     </div>
-                    <div class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30">
+                    <div
+                        class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30">
                         <div class="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">Recovering</div>
-                        <div id="injuryCountRecovering" class="text-2xl font-extrabold font-mono text-amber-700 dark:text-amber-300 mt-0.5">0</div>
+                        <div id="injuryCountRecovering"
+                            class="text-2xl font-extrabold font-mono text-amber-700 dark:text-amber-300 mt-0.5">0</div>
                     </div>
-                    <div class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30">
-                        <div class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Resolved</div>
-                        <div id="injuryCountResolved" class="text-2xl font-extrabold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">0</div>
+                    <div
+                        class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30">
+                        <div class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Resolved
+                        </div>
+                        <div id="injuryCountResolved"
+                            class="text-2xl font-extrabold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">0
+                        </div>
                     </div>
                 </div>
 
                 <!-- Add / Edit Entry Form -->
-                <form id="injuryForm" class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 space-y-3">
+                <form id="injuryForm"
+                    class="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 space-y-3">
                     <div class="flex items-center justify-between">
-                        <h3 id="injuryFormTitle" class="text-sm font-bold text-slate-800 dark:text-slate-100">Log New Injury / Illness</h3>
-                        <button type="button" id="cancelEditInjuryBtn" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancel Edit</button>
+                        <h3 id="injuryFormTitle" class="text-sm font-bold text-slate-800 dark:text-slate-100">Log New
+                            Injury / Illness</h3>
+                        <button type="button" id="cancelEditInjuryBtn"
+                            class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancel
+                            Edit</button>
                     </div>
                     <input type="hidden" id="injuryEditId" value="">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Type</label>
-                            <select id="injType" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label
+                                class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Type</label>
+                            <select id="injType"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="Injury">Injury</option>
                                 <option value="Illness">Illness</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2 lg:col-span-2">
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Title / Affected Area</label>
-                            <input id="injTitle" type="text" required placeholder="e.g., Left Shoulder Strain, Flu..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Title
+                                / Affected Area</label>
+                            <input id="injTitle" type="text" required placeholder="e.g., Left Shoulder Strain, Flu..."
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Severity</label>
-                            <select id="injSeverity" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label
+                                class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Severity</label>
+                            <select id="injSeverity"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="Mild">Mild</option>
                                 <option value="Moderate">Moderate</option>
                                 <option value="Severe">Severe</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
-                            <select id="injStatus" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label
+                                class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+                            <select id="injStatus"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="Active">Active</option>
                                 <option value="Recovering">Recovering</option>
                                 <option value="Resolved">Resolved</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Start Date</label>
-                            <input id="injStartDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Start
+                                Date</label>
+                            <input id="injStartDate" type="date" required
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">End / Recovery Date (Optional)</label>
-                            <input id="injEndDate" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">End /
+                                Recovery Date (Optional)</label>
+                            <input id="injEndDate" type="date"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="flex items-end">
-                            <button type="submit" id="injurySubmitBtn" class="w-full py-2 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors">
+                            <button type="submit" id="injurySubmitBtn"
+                                class="w-full py-2 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition-colors">
                                 Save Entry
                             </button>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes / Training Modifications</label>
-                        <input id="injNotes" type="text" placeholder="e.g., Avoid overhead pressing, reduced load 20%..." class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes /
+                            Training Modifications</label>
+                        <input id="injNotes" type="text"
+                            placeholder="e.g., Avoid overhead pressing, reduced load 20%..."
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </form>
 
@@ -435,7 +594,8 @@
                 <div>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Logged Entries</h3>
-                        <select id="injuryStatusFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="injuryStatusFilter"
+                            class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="ALL">All Statuses</option>
                             <option value="Active">Active</option>
                             <option value="Recovering">Recovering</option>
@@ -449,13 +609,17 @@
     </div>
 
     <!-- Custom Confirm Modal -->
-    <div id="confirmModal" class="hidden fixed inset-0 z-[60] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-        <div class="modal-animate w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6">
+    <div id="confirmModal"
+        class="hidden fixed inset-0 z-[60] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div
+            class="modal-animate w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl p-6">
             <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
             <p id="confirmMessage" class="text-sm text-slate-500 dark:text-slate-400 mt-2">Are you sure?</p>
             <div class="mt-6 flex items-center justify-end gap-2.5">
-                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
-                <button id="confirmProceedBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">Confirm</button>
+                <button id="confirmCancelBtn"
+                    class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+                <button id="confirmProceedBtn"
+                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">Confirm</button>
             </div>
         </div>
     </div>
@@ -1054,7 +1218,7 @@
             if (firstInput) firstInput.focus();
         }
 
-        window.duplicateRow = function(id) {
+        window.duplicateRow = function (id) {
             const idx = entries.findIndex(e => e.id === id);
             if (idx === -1) return;
             const orig = entries[idx];
@@ -1069,7 +1233,7 @@
             showToast(`Duplicated "${orig.exercise || 'Row'}"`, 'info');
         };
 
-        window.deleteRow = function(id) {
+        window.deleteRow = function (id) {
             entries = entries.filter(e => e.id !== id);
             saveState();
             renderAll();
@@ -1097,7 +1261,7 @@
         /* =====================================================================
            MODAL 1: EXERCISE HISTORY + 1–12 RM PERSONAL RECORDS
         ===================================================================== */
-        window.openHistoryModal = function(exerciseName) {
+        window.openHistoryModal = function (exerciseName) {
             const clean = (exerciseName || '').trim();
             if (!clean) {
                 showToast('Enter an exercise name first', 'warning');
@@ -1294,7 +1458,7 @@
         /* =====================================================================
            MODAL 2: DAILY WORKOUT SUMMARY
         ===================================================================== */
-        window.openDailyWorkoutModal = function(dateStr) {
+        window.openDailyWorkoutModal = function (dateStr) {
             if (!dateStr) return;
             closeHistoryModal();
 
@@ -1451,7 +1615,7 @@
             resetInjuryForm();
         }
 
-        window.editInjury = function(id) {
+        window.editInjury = function (id) {
             const inj = injuries.find(i => i.id === id);
             if (!inj) return;
             document.getElementById('injuryEditId').value = inj.id;
@@ -1467,7 +1631,7 @@
             document.getElementById('injNotes').value = inj.notes || '';
         };
 
-        window.deleteInjury = function(id) {
+        window.deleteInjury = function (id) {
             injuries = injuries.filter(i => i.id !== id);
             saveState();
             updateActiveInjuryBadge();
@@ -1654,4 +1818,5 @@
         });
     </script>
 </body>
+
 </html>
