@@ -4,15 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IronLog</title>
-
+    <title>IronLog — Weight Lifting Log & Analytics</title>
     <!-- Browser tab favicon -->
     <link rel="icon" type="image/png" href="icons/ironlog.png">
     <!-- High-res icon for shortcuts & pinned apps -->
     <link rel="apple-touch-icon" href="icons/ironlog.png">
-    <title>IronLog — Weight Lifting Log & Analytics</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -102,6 +98,25 @@
         .modal-animate {
             animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+
+        /* Timer completion flash */
+        @keyframes timerFlash {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+                border-color: rgb(244 63 94);
+            }
+
+            50% {
+                box-shadow: 0 0 28px 6px rgba(244, 63, 94, 0.45);
+                border-color: rgb(251 113 133);
+            }
+        }
+
+        .timer-finished {
+            animation: timerFlash 0.9s ease-in-out infinite;
+        }
     </style>
 </head>
 
@@ -129,6 +144,15 @@
 
                 <!-- Utility Buttons -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <!-- Timer Toggle Button -->
+                    <button id="toggleTimerBtn"
+                        class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800/70 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-semibold transition-all active:scale-95">
+                        <i data-lucide="timer" class="w-4 h-4"></i>
+                        <span>Timer</span>
+                        <span id="headerTimerBadge"
+                            class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-mono font-bold leading-none">00:00</span>
+                    </button>
+
                     <!-- Injury & Illness Tracker Button -->
                     <button id="openInjuryBtn"
                         class="relative flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition-all active:scale-95">
@@ -626,6 +650,177 @@
 
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-16 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =================================================================
+         FLOATING / DOCKABLE REST & TIMED ACTION TIMER WIDGET
+    ================================================================== -->
+    <aside id="timerWidget"
+        class="hidden fixed bottom-16 right-4 z-40 w-[calc(100vw-2rem)] max-w-[340px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden transition-all duration-200">
+        <!-- Header Bar -->
+        <div
+            class="px-4 py-2.5 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="timer" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                <span class="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white truncate">Rest &amp;
+                    Action Timer</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="timerMuteBtn" type="button" title="Toggle Audio Chime"
+                    class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i id="timerMuteIconOn" data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                    <i id="timerMuteIconOff" data-lucide="volume-x" class="w-3.5 h-3.5 hidden text-rose-500"></i>
+                </button>
+                <button id="timerCollapseBtn" type="button" title="Minimize"
+                    class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="timerCloseBtn" type="button" title="Close Timer"
+                    class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 hover:text-rose-600 dark:hover:text-rose-400 transition-colors">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Collapsed Mini Bar -->
+        <div id="timerCollapsedBar" class="hidden px-4 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="miniTimerModeDot" class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                <span id="miniTimerDisplay"
+                    class="font-mono text-base font-extrabold text-slate-900 dark:text-white">01:30</span>
+                <span id="miniTimerLabel" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Rest
+                    Interval</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="miniTimerStartPauseBtn" type="button"
+                    class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition-colors">Start</button>
+                <button id="timerExpandBtn" type="button" title="Expand"
+                    class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Expanded Body -->
+        <div id="timerExpandedBody" class="p-4 space-y-3.5">
+            <!-- Mode Tabs -->
+            <div
+                class="grid grid-cols-2 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs font-bold">
+                <button id="tabCountdown" type="button"
+                    class="py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Rest
+                    Countdown</button>
+                <button id="tabStopwatch" type="button"
+                    class="py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Stopwatch
+                    / Laps</button>
+            </div>
+
+            <!-- Label Input -->
+            <div>
+                <input id="timerLabelInput" type="text" value="Rest Interval"
+                    placeholder="Label (e.g., Plank Hold, AMRAP, Rest...)"
+                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- COUNTDOWN PANEL -->
+            <div id="panelCountdown" class="space-y-3">
+                <!-- Circular SVG Progress Ring -->
+                <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="52" stroke-width="8" fill="none"
+                            class="stroke-slate-200 dark:stroke-slate-800"></circle>
+                        <circle id="countdownRing" cx="60" cy="60" r="52" stroke-width="8" fill="none"
+                            stroke-linecap="round"
+                            class="stroke-blue-600 dark:stroke-blue-400 transition-all duration-200"
+                            stroke-dasharray="326.7256" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span id="countdownDisplay"
+                            class="font-mono text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">01:30</span>
+                        <span id="countdownStatusText"
+                            class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Ready</span>
+                    </div>
+                </div>
+
+                <!-- +/-15s Quick Adjusters -->
+                <div class="flex items-center justify-center gap-2">
+                    <button id="cdMinus15" type="button"
+                        class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 transition-colors">-15s</button>
+                    <button id="cdStartPauseBtn" type="button"
+                        class="px-5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow-sm shadow-blue-500/30 transition-all active:scale-95">Start</button>
+                    <button id="cdResetBtn" type="button"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors">Reset</button>
+                    <button id="cdPlus15" type="button"
+                        class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 transition-colors">+15s</button>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="grid grid-cols-6 gap-1.5">
+                    <button type="button" data-preset="30"
+                        class="cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors">30s</button>
+                    <button type="button" data-preset="60"
+                        class="cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors">60s</button>
+                    <button type="button" data-preset="90"
+                        class="cd-preset py-1.5 rounded-lg border border-blue-400 dark:border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-[11px] font-mono font-bold text-blue-700 dark:text-blue-300 transition-colors">90s</button>
+                    <button type="button" data-preset="120"
+                        class="cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors">2m</button>
+                    <button type="button" data-preset="180"
+                        class="cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors">3m</button>
+                    <button type="button" data-preset="300"
+                        class="cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors">5m</button>
+                </div>
+
+                <!-- Custom Minutes / Seconds -->
+                <div class="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <span class="text-[11px] font-semibold text-slate-400">Custom:</span>
+                    <input id="cdCustomMin" type="number" min="0" max="99" value="1"
+                        class="w-12 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <span class="text-[11px] font-bold text-slate-400">m</span>
+                    <input id="cdCustomSec" type="number" min="0" max="59" value="30"
+                        class="w-12 px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <span class="text-[11px] font-bold text-slate-400">s</span>
+                    <button id="cdSetCustomBtn" type="button"
+                        class="ml-auto px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-[11px] font-bold text-slate-800 dark:text-slate-100 transition-colors">Set</button>
+                </div>
+            </div>
+
+            <!-- STOPWATCH / TIMED ACTION PANEL -->
+            <div id="panelStopwatch" class="hidden space-y-3">
+                <div
+                    class="py-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-center">
+                    <div id="swDisplay"
+                        class="font-mono text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        00:00<span class="text-xl text-slate-400">.0</span></div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Elapsed Time</div>
+                </div>
+
+                <div class="flex items-center justify-center gap-2">
+                    <button id="swStartPauseBtn" type="button"
+                        class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm shadow-emerald-500/30 transition-all active:scale-95">Start</button>
+                    <button id="swLapBtn" type="button" disabled
+                        class="px-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold disabled:opacity-40 transition-colors">Lap</button>
+                    <button id="swResetBtn" type="button"
+                        class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors">Reset</button>
+                </div>
+
+                <!-- Laps / Splits List -->
+                <div
+                    class="max-h-36 overflow-y-auto table-scroll rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
+                    <div id="swLapsEmpty" class="py-4 text-center text-[11px] text-slate-400">Record splits for planks,
+                        hangs, carries, or timed sets.</div>
+                    <table id="swLapsTable" class="hidden w-full text-left font-mono text-[11px]">
+                        <thead
+                            class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                            <tr>
+                                <th class="px-2.5 py-1.5">Lap</th>
+                                <th class="px-2.5 py-1.5 text-right">Split</th>
+                                <th class="px-2.5 py-1.5 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="swLapsBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </aside>
 
     <script>
         /* =====================================================================
@@ -1814,8 +2009,317 @@
                 }
             });
 
+            initTimerWidget();
             lucide.createIcons();
         });
+
+        /* =====================================================================
+           REST INTERVAL & TIMED ACTION TIMER
+        ===================================================================== */
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // 326.7256
+        const timerState = {
+            open: false,
+            collapsed: false,
+            mode: 'countdown', // 'countdown' | 'stopwatch'
+            muted: false,
+            // Countdown
+            cdTotalSec: 90,
+            cdRemainingSec: 90,
+            cdRunning: false,
+            cdFinished: false,
+            cdInterval: null,
+            // Stopwatch
+            swElapsedMs: 0,
+            swLastTick: 0,
+            swRunning: false,
+            swInterval: null,
+            swLaps: [] // { lap, splitMs, totalMs }
+        };
+
+        let audioCtx = null;
+        function playTimerChime() {
+            if (timerState.muted) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [880, 1174.66, 1318.5].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.16);
+                    gain.gain.setValueAtTime(0.001, now + i * 0.16);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.16 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.38);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.16);
+                    osc.stop(now + i * 0.16 + 0.4);
+                });
+            } catch (err) {
+                console.warn('Web Audio API unavailable:', err);
+            }
+        }
+
+        function formatMMSS(sec) {
+            const s = Math.max(0, Math.round(sec));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function formatStopwatch(ms) {
+            const totalTenths = Math.floor(ms / 100);
+            const tenths = totalTenths % 10;
+            const totalSec = Math.floor(totalTenths / 10);
+            const sec = totalSec % 60;
+            const min = Math.floor(totalSec / 60);
+            return {
+                main: `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`,
+                tenths: `.${tenths}`
+            };
+        }
+
+        function updateTimerUI() {
+            const widget = document.getElementById('timerWidget');
+            const badge = document.getElementById('headerTimerBadge');
+            const collapsedBar = document.getElementById('timerCollapsedBar');
+            const expandedBody = document.getElementById('timerExpandedBody');
+
+            widget.classList.toggle('hidden', !timerState.open);
+            widget.classList.toggle('timer-finished', timerState.cdFinished);
+            collapsedBar.classList.toggle('hidden', !timerState.collapsed);
+            expandedBody.classList.toggle('hidden', timerState.collapsed);
+
+            // Tabs
+            const isCD = timerState.mode === 'countdown';
+            const activeTab = 'py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+            const inactiveTab = 'py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            document.getElementById('tabCountdown').className = isCD ? activeTab : inactiveTab;
+            document.getElementById('tabStopwatch').className = !isCD ? activeTab : inactiveTab;
+            document.getElementById('panelCountdown').classList.toggle('hidden', !isCD);
+            document.getElementById('panelStopwatch').classList.toggle('hidden', isCD);
+
+            // Countdown UI
+            const cdText = formatMMSS(timerState.cdRemainingSec);
+            document.getElementById('countdownDisplay').textContent = cdText;
+            const pct = timerState.cdTotalSec > 0 ? Math.max(0, Math.min(1, timerState.cdRemainingSec / timerState.cdTotalSec)) : 0;
+            const ring = document.getElementById('countdownRing');
+            ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
+            ring.classList.toggle('stroke-rose-500', timerState.cdFinished);
+            ring.classList.toggle('stroke-blue-600', !timerState.cdFinished);
+            ring.classList.toggle('dark:stroke-blue-400', !timerState.cdFinished);
+
+            const statusText = timerState.cdFinished ? 'Time Up!' : (timerState.cdRunning ? 'Running' : 'Ready');
+            const statusEl = document.getElementById('countdownStatusText');
+            statusEl.textContent = statusText;
+            statusEl.className = `text-[10px] font-bold uppercase tracking-wider mt-0.5 ${timerState.cdFinished ? 'text-rose-500' : (timerState.cdRunning ? 'text-blue-500' : 'text-slate-400')}`;
+            document.getElementById('cdStartPauseBtn').textContent = timerState.cdRunning ? 'Pause' : (timerState.cdFinished ? 'Restart' : 'Start');
+
+            // Stopwatch UI
+            const swFmt = formatStopwatch(timerState.swElapsedMs);
+            document.getElementById('swDisplay').innerHTML = `${swFmt.main}<span class="text-xl text-slate-400">${swFmt.tenths}</span>`;
+            document.getElementById('swStartPauseBtn').textContent = timerState.swRunning ? 'Pause' : 'Start';
+            document.getElementById('swLapBtn').disabled = !timerState.swRunning && timerState.swElapsedMs === 0;
+
+            // Mini Collapsed Bar
+            document.getElementById('miniTimerDisplay').textContent = isCD ? cdText : `${swFmt.main}${swFmt.tenths}`;
+            document.getElementById('miniTimerLabel').textContent = document.getElementById('timerLabelInput').value.trim() || (isCD ? 'Rest Interval' : 'Timed Action');
+            document.getElementById('miniTimerModeDot').className = `w-2 h-2 rounded-full shrink-0 ${timerState.cdFinished ? 'bg-rose-500 animate-ping' : (isCD ? 'bg-blue-500' : 'bg-emerald-500')}`;
+            document.getElementById('miniTimerStartPauseBtn').textContent = (isCD ? timerState.cdRunning : timerState.swRunning) ? 'Pause' : 'Start';
+
+            // Header live badge
+            const anyActive = timerState.cdRunning || timerState.swRunning || timerState.cdFinished;
+            if (anyActive) {
+                badge.classList.remove('hidden');
+                badge.textContent = isCD ? cdText : swFmt.main;
+                badge.className = `ml-0.5 px-1.5 py-0.5 rounded-full text-white text-[10px] font-mono font-bold leading-none ${timerState.cdFinished ? 'bg-rose-500 animate-pulse' : (isCD ? 'bg-blue-600' : 'bg-emerald-600')}`;
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function setCountdownSeconds(sec) {
+            stopCountdown();
+            const clamped = Math.max(5, Math.min(5999, Math.round(sec)));
+            timerState.cdTotalSec = clamped;
+            timerState.cdRemainingSec = clamped;
+            timerState.cdFinished = false;
+            document.getElementById('cdCustomMin').value = Math.floor(clamped / 60);
+            document.getElementById('cdCustomSec').value = clamped % 60;
+            updatePresetHighlight(clamped);
+            updateTimerUI();
+        }
+
+        function updatePresetHighlight(sec) {
+            document.querySelectorAll('.cd-preset').forEach(btn => {
+                const isMatch = parseInt(btn.dataset.preset, 10) === sec;
+                btn.className = isMatch
+                    ? 'cd-preset py-1.5 rounded-lg border border-blue-400 dark:border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-[11px] font-mono font-bold text-blue-700 dark:text-blue-300 transition-colors'
+                    : 'cd-preset py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-300 dark:hover:border-blue-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition-colors';
+            });
+        }
+
+        function stopCountdown() {
+            if (timerState.cdInterval) { clearInterval(timerState.cdInterval); timerState.cdInterval = null; }
+            timerState.cdRunning = false;
+        }
+
+        function toggleCountdown() {
+            if (timerState.cdFinished) {
+                timerState.cdRemainingSec = timerState.cdTotalSec;
+                timerState.cdFinished = false;
+            }
+            if (timerState.cdRunning) {
+                stopCountdown();
+            } else {
+                timerState.cdRunning = true;
+                timerState.cdInterval = setInterval(() => {
+                    timerState.cdRemainingSec = Math.max(0, timerState.cdRemainingSec - 1);
+                    if (timerState.cdRemainingSec === 0) {
+                        stopCountdown();
+                        timerState.cdFinished = true;
+                        playTimerChime();
+                        const lbl = document.getElementById('timerLabelInput').value.trim() || 'Rest Interval';
+                        showToast(`${lbl} complete!`, 'warning');
+                    }
+                    updateTimerUI();
+                }, 1000);
+            }
+            updateTimerUI();
+        }
+
+        function adjustCountdown(deltaSec) {
+            timerState.cdFinished = false;
+            timerState.cdRemainingSec = Math.max(0, timerState.cdRemainingSec + deltaSec);
+            if (timerState.cdRemainingSec > timerState.cdTotalSec) {
+                timerState.cdTotalSec = timerState.cdRemainingSec;
+            }
+            updateTimerUI();
+        }
+
+        function stopStopwatch() {
+            if (timerState.swInterval) { clearInterval(timerState.swInterval); timerState.swInterval = null; }
+            timerState.swRunning = false;
+        }
+
+        function toggleStopwatch() {
+            if (timerState.swRunning) {
+                stopStopwatch();
+            } else {
+                timerState.swRunning = true;
+                timerState.swLastTick = Date.now();
+                timerState.swInterval = setInterval(() => {
+                    const now = Date.now();
+                    timerState.swElapsedMs += now - timerState.swLastTick;
+                    timerState.swLastTick = now;
+                    updateTimerUI();
+                }, 100);
+            }
+            updateTimerUI();
+        }
+
+        function recordStopwatchLap() {
+            const total = timerState.swElapsedMs;
+            const prevTotal = timerState.swLaps.length > 0 ? timerState.swLaps[0].totalMs : 0;
+            timerState.swLaps.unshift({
+                lap: timerState.swLaps.length + 1,
+                splitMs: total - prevTotal,
+                totalMs: total
+            });
+            renderStopwatchLaps();
+        }
+
+        function renderStopwatchLaps() {
+            const empty = document.getElementById('swLapsEmpty');
+            const table = document.getElementById('swLapsTable');
+            const body = document.getElementById('swLapsBody');
+            if (timerState.swLaps.length === 0) {
+                empty.classList.remove('hidden');
+                table.classList.add('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            table.classList.remove('hidden');
+            body.innerHTML = timerState.swLaps.map(l => {
+                const s = formatStopwatch(l.splitMs);
+                const t = formatStopwatch(l.totalMs);
+                return `
+                    <tr>
+                        <td class="px-2.5 py-1 font-bold text-slate-500 dark:text-slate-400">#${l.lap}</td>
+                        <td class="px-2.5 py-1 text-right font-bold text-indigo-600 dark:text-indigo-400">+${s.main}${s.tenths}</td>
+                        <td class="px-2.5 py-1 text-right text-slate-700 dark:text-slate-200">${t.main}${t.tenths}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function initTimerWidget() {
+            document.getElementById('toggleTimerBtn').addEventListener('click', () => {
+                timerState.open = !timerState.open;
+                timerState.collapsed = false;
+                updateTimerUI();
+            });
+            document.getElementById('timerCloseBtn').addEventListener('click', () => {
+                timerState.open = false;
+                updateTimerUI();
+            });
+            document.getElementById('timerCollapseBtn').addEventListener('click', () => {
+                timerState.collapsed = true;
+                updateTimerUI();
+            });
+            document.getElementById('timerExpandBtn').addEventListener('click', () => {
+                timerState.collapsed = false;
+                updateTimerUI();
+            });
+            document.getElementById('timerMuteBtn').addEventListener('click', () => {
+                timerState.muted = !timerState.muted;
+                document.getElementById('timerMuteIconOn').classList.toggle('hidden', timerState.muted);
+                document.getElementById('timerMuteIconOff').classList.toggle('hidden', !timerState.muted);
+                showToast(timerState.muted ? 'Timer audio muted' : 'Timer audio unmuted', 'info');
+            });
+
+            // Tabs
+            document.getElementById('tabCountdown').addEventListener('click', () => { timerState.mode = 'countdown'; updateTimerUI(); });
+            document.getElementById('tabStopwatch').addEventListener('click', () => { timerState.mode = 'stopwatch'; updateTimerUI(); });
+            document.getElementById('timerLabelInput').addEventListener('input', updateTimerUI);
+
+            // Countdown controls
+            document.getElementById('cdStartPauseBtn').addEventListener('click', toggleCountdown);
+            document.getElementById('miniTimerStartPauseBtn').addEventListener('click', () => {
+                if (timerState.mode === 'countdown') toggleCountdown();
+                else toggleStopwatch();
+            });
+            document.getElementById('cdResetBtn').addEventListener('click', () => {
+                stopCountdown();
+                timerState.cdRemainingSec = timerState.cdTotalSec;
+                timerState.cdFinished = false;
+                updateTimerUI();
+            });
+            document.getElementById('cdMinus15').addEventListener('click', () => adjustCountdown(-15));
+            document.getElementById('cdPlus15').addEventListener('click', () => adjustCountdown(15));
+            document.querySelectorAll('.cd-preset').forEach(btn => {
+                btn.addEventListener('click', () => setCountdownSeconds(parseInt(btn.dataset.preset, 10)));
+            });
+            document.getElementById('cdSetCustomBtn').addEventListener('click', () => {
+                const m = parseInt(document.getElementById('cdCustomMin').value, 10) || 0;
+                const s = parseInt(document.getElementById('cdCustomSec').value, 10) || 0;
+                setCountdownSeconds(m * 60 + s);
+            });
+
+            // Stopwatch controls
+            document.getElementById('swStartPauseBtn').addEventListener('click', toggleStopwatch);
+            document.getElementById('swLapBtn').addEventListener('click', recordStopwatchLap);
+            document.getElementById('swResetBtn').addEventListener('click', () => {
+                stopStopwatch();
+                timerState.swElapsedMs = 0;
+                timerState.swLaps = [];
+                renderStopwatchLaps();
+                updateTimerUI();
+            });
+
+            updateTimerUI();
+        }
     </script>
 </body>
 
